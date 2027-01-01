@@ -1,2 +1,3 @@
 - Check /home/rsa/Documents/GitHub/TTRPG-Toolkit/docs/rules for rules before continuing.
 - Always investigate before responding.
+- Don't change the README without permission! Add to /docs if you need to change documentation!
