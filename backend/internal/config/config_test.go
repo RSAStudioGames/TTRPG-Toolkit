@@ -10,8 +10,8 @@ func TestLoad(t *testing.T) {
 	t.Chdir(t.TempDir())
 	for key, value := range map[string]string{
 		"TTRPG_SERVER_HOST": "127.0.0.2", "TTRPG_SERVER_PORT": "9111",
-		"TTRPG_UPLOAD_DIR": "images", "TTRPG_DATABASE_URL": "",
-		"POSTGRES_USER": "tester", "POSTGRES_PASSWORD": "a@b:/?#",
+		"TTRPG_DATABASE_URL": "",
+		"POSTGRES_USER":      "tester", "POSTGRES_PASSWORD": "a@b:/?#",
 		"POSTGRES_DB": "test_db", "TTRPG_DB_SSLMODE": "require",
 		"TTRPG_DB_HOST": "db.test", "TTRPG_DB_PORT": "6543",
 	} {
@@ -21,7 +21,7 @@ func TestLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Addr() != "127.0.0.2:9111" || cfg.UploadDir != "images" {
+	if cfg.Addr() != "127.0.0.2:9111" {
 		t.Fatal("server settings ignored")
 	}
 	db, err := url.Parse(cfg.DatabaseURL)

@@ -15,9 +15,5 @@ func Connect(databaseURL string) (*sqlx.DB, error) {
 	}
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(5)
-	if err := RunMigrations(db); err != nil {
-		_ = db.Close()
-		return nil, err
-	}
 	return db, nil
 }

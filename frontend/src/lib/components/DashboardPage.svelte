@@ -1,14 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type ContentLayout = 'cards' | 'stack';
 	type DashboardRole = 'gm' | 'player';
 
 	interface Props {
 		title: string;
 		role: DashboardRole;
 		showRoleIcon?: boolean;
-		contentLayout?: ContentLayout;
 		headerActions?: Snippet;
 		children: Snippet;
 	}
@@ -17,7 +15,6 @@
 		title,
 		role,
 		showRoleIcon = false,
-		contentLayout = 'cards',
 		headerActions,
 		children
 	}: Props = $props();
@@ -44,7 +41,7 @@
 		</div>
 	</header>
 
-	<main class="cards-row" class:stacked={contentLayout === 'stack'}>
+	<main class="cards-row">
 		{@render children()}
 	</main>
 </div>
@@ -150,11 +147,6 @@
 		width: 100%;
 		margin-top: 3rem;
 		justify-items: center;
-	}
-
-	.cards-row.stacked {
-		display: block;
-		max-width: 720px;
 	}
 
 	@media (max-width: 768px) {

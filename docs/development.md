@@ -19,7 +19,7 @@ Browser → Caddy (:5432) → Go Fiber (:8080) → embedded SvelteKit static + /
 
 Copy `.env.example` to `.env` at the repository root if missing. Both startup modes use this file. Exported variables take precedence.
 
-- Set the Go bind address, port and upload directory with `TTRPG_SERVER_HOST`, `TTRPG_SERVER_PORT` and `TTRPG_UPLOAD_DIR`.
+- Set the Go bind address and port with `TTRPG_SERVER_HOST` and `TTRPG_SERVER_PORT`.
 - Set the local API target with `TTRPG_API_HOST` and its Docker alias with `TTRPG_DOCKER_API_HOST`. Caddy listens on `CADDY_PORT` and Vite on `TTRPG_DEV_PORT`.
 - Set database credentials and name with `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. Existing volumes retain their original credentials.
 - Local Go uses `TTRPG_DB_HOST` and `TTRPG_DB_PORT`. Compose connects internally using `TTRPG_DOCKER_DB_HOST` and `PGPORT`. Both use `TTRPG_DB_SSLMODE`. Remove any old `TTRPG_DATABASE_URL` unless you want to override the connection in both modes.

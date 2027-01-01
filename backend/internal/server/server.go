@@ -3,13 +3,11 @@ package server
 import (
 	"io/fs"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/gabriel/ttrpg-toolkit/backend/internal/api"
 	"github.com/gabriel/ttrpg-toolkit/backend/internal/config"
 	"github.com/gabriel/ttrpg-toolkit/backend/internal/repository"
-	"github.com/gabriel/ttrpg-toolkit/backend/internal/services"
 	"github.com/gabriel/ttrpg-toolkit/backend/ui"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
@@ -25,23 +23,12 @@ func New(cfg config.Config) (*fiber.App, func(), error) {
 	app.Use(logger.New())
 
 	var cleanup func() = func() {}
-	deps := api.Deps{UploadDir: cfg.UploadDir}
-
 	if cfg.DatabaseURL != "" {
 		db, err := repository.Connect(cfg.DatabaseURL)
 		if err != nil {
 			return nil, nil, err
 		}
 		cleanup = func() { _ = db.Close() }
-		if err := os.MkdirAll(cfg.UploadDir, 0o755); err != nil {
-			_ = db.Close()
-			return nil, nil, err
-		}
-		repo := repository.NewSystemRepository(db)
-		deps.Systems = services.NewSystemService(repo, cfg.UploadDir)
-		mechanicsRepo := repository.NewMechanicsRepository(db)
-		deps.Formula = services.NewFormulaService()
-		deps.Mechanics = services.NewMechanicsService(mechanicsRepo, repo, deps.Formula)
 	}
 
 	staticFS, err := fs.Sub(ui.Static, "static")
@@ -50,7 +37,7 @@ func New(cfg config.Config) (*fiber.App, func(), error) {
 		return nil, nil, err
 	}
 
-	api.Register(app, deps)
+	api.Register(app)
 
 	app.Use("/", filesystem.New(filesystem.Config{
 		Root:         http.FS(staticFS),

@@ -15,7 +15,6 @@ type Config struct {
 	Host        string
 	Port        int
 	DatabaseURL string
-	UploadDir   string
 }
 
 // Load keeps process environment variables ahead of the repository .env.
@@ -24,7 +23,7 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("loading .env: %w", err)
 	}
 
-	keys := []string{"TTRPG_SERVER_HOST", "TTRPG_SERVER_PORT", "TTRPG_UPLOAD_DIR"}
+	keys := []string{"TTRPG_SERVER_HOST", "TTRPG_SERVER_PORT"}
 	databaseURL := os.Getenv("TTRPG_DATABASE_URL")
 	if databaseURL == "" {
 		keys = append(keys, "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB",
@@ -58,7 +57,6 @@ func Load() (Config, error) {
 		Host:        os.Getenv("TTRPG_SERVER_HOST"),
 		Port:        port,
 		DatabaseURL: databaseURL,
-		UploadDir:   os.Getenv("TTRPG_UPLOAD_DIR"),
 	}, nil
 }
 
