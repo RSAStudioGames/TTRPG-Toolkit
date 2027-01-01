@@ -1,5 +1,9 @@
+ARG NODE_VERSION
+ARG GO_VERSION
+ARG ALPINE_VERSION
+
 # Stage 1: Build frontend
-FROM node:22-alpine AS frontend
+FROM node:${NODE_VERSION}-alpine AS frontend
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./frontend/
 WORKDIR /app/frontend
@@ -8,7 +12,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: Build Go binary
-FROM golang:1.22-alpine AS backend
+FROM golang:${GO_VERSION}-alpine AS backend
 WORKDIR /app/backend
 RUN apk add --no-cache git
 COPY backend/go.mod backend/go.sum* ./
@@ -18,9 +22,8 @@ COPY --from=frontend /app/build/static ./ui/static
 RUN CGO_ENABLED=0 go build -o /build/bin/ttrpg-toolkit ./cmd
 
 # Stage 3: Runtime
-FROM alpine:3.20
+FROM alpine:${ALPINE_VERSION}
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=backend /build/bin/ttrpg-toolkit /app/ttrpg-toolkit
-EXPOSE 8080
 CMD ["/app/ttrpg-toolkit"]

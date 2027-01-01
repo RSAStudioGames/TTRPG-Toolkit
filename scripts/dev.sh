@@ -1,6 +1,5 @@
 #!/usr/bin/env sh
-# One-terminal UI HMR preview: ensure Postgres, rebuild Go API, then Vite on :3030
-# (proxies /api → :8080). Not for production — use prep + ./ttrpg-toolkit for ship-parity.
+# Start PostgreSQL, rebuild the API and run the Vite development server.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
@@ -18,30 +17,15 @@ trap cleanup EXIT INT TERM
 
 echo "==> Starting Postgres (docker compose -f docker-compose.db.yml)..."
 if ! command -v docker >/dev/null 2>&1; then
-	echo "docker is required for make dev (Postgres on :43021)." >&2
+	echo "docker is required for make dev." >&2
 	exit 1
 fi
-docker compose -f docker-compose.db.yml up -d
-
-echo "==> Waiting for Postgres..."
-i=0
-while [ "$i" -lt 60 ]; do
-	if docker compose -f docker-compose.db.yml exec -T postgres \
-		pg_isready -U ttrpg -d ttrpg_toolkit >/dev/null 2>&1; then
-		break
-	fi
-	i=$((i + 1))
-	sleep 1
-done
-if [ "$i" -ge 60 ]; then
-	echo "Postgres did not become ready on :43021." >&2
-	exit 1
-fi
+docker compose -f docker-compose.db.yml up -d --wait --wait-timeout 60
 
 echo "==> Building Go binary..."
 go build -C backend -o ../ttrpg-toolkit ./cmd
 
-echo "==> Starting API (./ttrpg-toolkit on :8080)..."
+echo "==> Starting API (./ttrpg-toolkit)..."
 ./ttrpg-toolkit &
 API_PID=$!
 
@@ -60,7 +44,7 @@ if [ ! -d frontend/node_modules ]; then
 	npm ci --prefix frontend
 fi
 
-echo "==> Starting Vite HMR on http://localhost:3030 (/api → Go :8080)."
+echo "==> Starting Vite HMR..."
 cd frontend
 # 130/143 = SIGINT/SIGTERM (Ctrl+C) — treat as clean exit for make.
 npm run dev || {

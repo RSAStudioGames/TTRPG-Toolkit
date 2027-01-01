@@ -1,24 +1,31 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig({
-	plugins: [sveltekit()],
-	resolve: {
-		dedupe: ['svelte']
-	},
-	// Optional: only used if you manually run `npm run dev` (not part of prep / production).
-	server: {
-		host: true,
-		port: 3030,
-		strictPort: true,
-		proxy: {
-			'/api': {
-				target: 'http://127.0.0.1:8080',
-				changeOrigin: true
+export default defineConfig(({ command, mode, isPreview }) => {
+	const config = {
+		plugins: [sveltekit()],
+		resolve: { dedupe: ['svelte'] },
+		preview: { host: true }
+	};
+	if (command !== 'serve' || isPreview) return config;
+
+	const env = loadEnv(mode, '..', 'TTRPG_');
+	const { TTRPG_API_HOST, TTRPG_SERVER_PORT, TTRPG_DEV_PORT } = env;
+	if (!TTRPG_API_HOST || !TTRPG_SERVER_PORT || !TTRPG_DEV_PORT) {
+		throw new Error('Set TTRPG_API_HOST, TTRPG_SERVER_PORT and TTRPG_DEV_PORT in the root .env');
+	}
+	return {
+		...config,
+		server: {
+			host: true,
+			port: Number(TTRPG_DEV_PORT),
+			strictPort: true,
+			proxy: {
+				'/api': {
+					target: `http://${TTRPG_API_HOST}:${TTRPG_SERVER_PORT}`,
+					changeOrigin: true
+				}
 			}
 		}
-	},
-	preview: {
-		host: true
-	}
+	};
 });

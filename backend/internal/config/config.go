@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -9,17 +11,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const (
-	defaultHost = "0.0.0.0"
-	defaultPort = 8080
-)
-
-const (
-	defaultDatabaseURL = "postgres://ttrpg:ttrpg@localhost:43021/ttrpg_toolkit?sslmode=disable"
-	defaultUploadDir   = "./data/uploads"
-)
-
-// Config holds server configuration resolved from defaults, .env, and OS env.
 type Config struct {
 	Host        string
 	Port        int
@@ -27,26 +18,56 @@ type Config struct {
 	UploadDir   string
 }
 
-// Load reads configuration: compiled defaults, then .env at repo root, then OS env.
+// Load keeps process environment variables ahead of the repository .env.
 func Load() (Config, error) {
-	_ = loadDotEnv()
+	if err := loadDotEnv(); err != nil {
+		return Config{}, fmt.Errorf("loading .env: %w", err)
+	}
 
-	host := envOrDefault("TTRPG_SERVER_HOST", defaultHost)
-	portStr := envOrDefault("TTRPG_SERVER_PORT", strconv.Itoa(defaultPort))
-	port, err := strconv.Atoi(portStr)
+	keys := []string{"TTRPG_SERVER_HOST", "TTRPG_SERVER_PORT", "TTRPG_UPLOAD_DIR"}
+	databaseURL := os.Getenv("TTRPG_DATABASE_URL")
+	if databaseURL == "" {
+		keys = append(keys, "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB",
+			"TTRPG_DB_HOST", "TTRPG_DB_PORT", "TTRPG_DB_SSLMODE")
+	}
+	for _, key := range keys {
+		if os.Getenv(key) == "" {
+			return Config{}, fmt.Errorf("%s is required", key)
+		}
+	}
+
+	port, err := readPort("TTRPG_SERVER_PORT")
 	if err != nil {
-		return Config{}, fmt.Errorf("invalid TTRPG_SERVER_PORT %q: %w", portStr, err)
+		return Config{}, err
 	}
-	if port < 1 || port > 65535 {
-		return Config{}, fmt.Errorf("TTRPG_SERVER_PORT out of range: %d", port)
+	if databaseURL == "" {
+		dbPort, err := readPort("TTRPG_DB_PORT")
+		if err != nil {
+			return Config{}, err
+		}
+		db := url.URL{
+			Scheme:   "postgres",
+			User:     url.UserPassword(os.Getenv("POSTGRES_USER"), os.Getenv("POSTGRES_PASSWORD")),
+			Host:     net.JoinHostPort(os.Getenv("TTRPG_DB_HOST"), strconv.Itoa(dbPort)),
+			Path:     "/" + os.Getenv("POSTGRES_DB"),
+			RawQuery: url.Values{"sslmode": {os.Getenv("TTRPG_DB_SSLMODE")}}.Encode(),
+		}
+		databaseURL = db.String()
 	}
-
 	return Config{
-		Host:        host,
+		Host:        os.Getenv("TTRPG_SERVER_HOST"),
 		Port:        port,
-		DatabaseURL: envOrDefault("TTRPG_DATABASE_URL", defaultDatabaseURL),
-		UploadDir:   envOrDefault("TTRPG_UPLOAD_DIR", defaultUploadDir),
+		DatabaseURL: databaseURL,
+		UploadDir:   os.Getenv("TTRPG_UPLOAD_DIR"),
 	}, nil
+}
+
+func readPort(key string) (int, error) {
+	port, err := strconv.Atoi(os.Getenv(key))
+	if err != nil || port < 1 || port > 65535 {
+		return 0, fmt.Errorf("%s must be a port between 1 and 65535", key)
+	}
+	return port, nil
 }
 
 func loadDotEnv() error {
@@ -94,14 +115,7 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func envOrDefault(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
 // Addr returns the listen address host:port.
 func (c Config) Addr() string {
-	return fmt.Sprintf("%s:%d", c.Host, c.Port)
+	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
 }

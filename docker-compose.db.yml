@@ -1,23 +1,20 @@
-# PostgreSQL only — for local dev with ./ttrpg-toolkit on the host.
-#
-#   docker compose -f docker-compose.db.yml up -d
-#
-# Use in .env:
-#   TTRPG_DATABASE_URL=postgres://ttrpg:ttrpg@localhost:43021/ttrpg_toolkit?sslmode=disable
-
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:${POSTGRES_VERSION:?}-alpine
     ports:
-      - '43021:5432'
+      - '${TTRPG_DB_PORT:?}:${PGPORT:?}'
     environment:
-      POSTGRES_USER: ttrpg
-      POSTGRES_PASSWORD: ttrpg
-      POSTGRES_DB: ttrpg_toolkit
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      PGPORT: ${PGPORT:?}
+    networks:
+      default:
+        aliases: [ "${TTRPG_DOCKER_DB_HOST:?}" ]
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ttrpg -d ttrpg_toolkit']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', '${POSTGRES_USER:?}', '-d', '${POSTGRES_DB:?}']
       interval: 5s
       timeout: 5s
       retries: 5

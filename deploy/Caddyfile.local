@@ -1,4 +1,3 @@
-# Local Caddy in front of a binary started on :8080 (optional).
-:80 {
-	reverse_proxy localhost:8080
+http://:{$CADDY_PORT} {
+	reverse_proxy {$TTRPG_API_HOST}:{$TTRPG_SERVER_PORT}
 }
