@@ -1,0 +1,2 @@
+- Check /home/rsa/Documents/GitHub/TTRPG-Toolkit/docs/rules for rules before continuing.
+- Always investigate before responding.
