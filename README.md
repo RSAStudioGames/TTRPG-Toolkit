@@ -19,4 +19,4 @@ A tabletop RPG companion app: **SvelteKit** UI embedded in a **Go (Fiber)** bina
 
 Copy `.env.example` to `.env`. Start with `docker compose up --build`.
 
-Open **[http://localhost:8080](http://localhost:8080)** (or the port set in `.env`).
+Open [http://localhost:5432](http://localhost:5432) or use the port set by `CADDY_PORT` in `.env`.

@@ -3,7 +3,7 @@
 ## Architecture
 
 ```
-Browser → Caddy (:80) → Go Fiber (:8080) → embedded SvelteKit static + /api/*
+Browser → Caddy (:5432) → Go Fiber (:8080) → embedded SvelteKit static + /api/*
 ```
 
 - **Fiber** serves the embedded build and API. This is the only application process you compile.
@@ -39,9 +39,13 @@ Manual equivalent: `go generate ./backend/ui/...` then `go build -C backend -o t
 
 ## Fast UI iteration
 
+Use the running PostgreSQL service. If it is stopped, start it once with `docker compose up -d --wait postgres`.
+
 ```bash
 make dev
 ```
+
+The local API connects through `TTRPG_DB_HOST` and `TTRPG_DB_PORT` from `.env`. Starting and stopping the dev server leaves the containers running.
 
 See [scripts/dev.sh](../scripts/dev.sh). For ship-parity UI checks (embedded static), use the prep tool above instead.
 
@@ -57,5 +61,5 @@ See [scripts/dev.sh](../scripts/dev.sh). For ship-parity UI checks (embedded sta
 | Mode | How |
 |------|-----|
 | Direct | Run `./ttrpg-toolkit` (repo root) → http://localhost:8080 |
-| Caddy (local) | Binary on 8080 + `caddy run --envfile .env --config deploy/Caddyfile.local` → http://localhost |
-| Caddy (Docker) | `docker compose up` → http://localhost |
+| Caddy (local) | Binary on 8080 + `caddy run --envfile .env --config deploy/Caddyfile.local` → http://localhost:5432 |
+| Caddy (Docker) | `docker compose up` → http://localhost:5432 |

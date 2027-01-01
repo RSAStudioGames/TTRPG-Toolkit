@@ -1,8 +1,24 @@
 services:
   postgres:
-    extends:
-      file: docker-compose.db.yml
-      service: postgres
+    image: postgres:${POSTGRES_VERSION:?}-alpine
+    ports:
+      - '${TTRPG_DB_PORT:?}:${PGPORT:?}'
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      PGPORT: ${PGPORT:?}
+    networks:
+      default:
+        aliases: [ "${TTRPG_DOCKER_DB_HOST:?}" ]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', '${POSTGRES_USER:?}', '-d', '${POSTGRES_DB:?}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   app:
     build:

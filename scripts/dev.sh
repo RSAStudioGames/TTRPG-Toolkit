@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Start PostgreSQL, rebuild the API and run the Vite development server.
+# Use the running PostgreSQL server, rebuild the API and run Vite.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
@@ -14,13 +14,6 @@ cleanup() {
 	fi
 }
 trap cleanup EXIT INT TERM
-
-echo "==> Starting Postgres (docker compose -f docker-compose.db.yml)..."
-if ! command -v docker >/dev/null 2>&1; then
-	echo "docker is required for make dev." >&2
-	exit 1
-fi
-docker compose -f docker-compose.db.yml up -d --wait --wait-timeout 60
 
 echo "==> Building Go binary..."
 go build -C backend -o ../ttrpg-toolkit ./cmd
